@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analisis Kehadiran Murid — 196 Hari</title>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#f4f4f4;
+  padding:20px;
+}
+.container{
+  background:white;
+  padding:20px;
+  border-radius:10px;
+  max-width:900px;
+  margin:auto;
+  box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+table{
+  width:100%;
+  margin-top:20px;
+  border-collapse:collapse;
+}
+th, td{
+  padding:8px;
+  border:1px solid #ccc;
+}
+.highlight-good{ background:#d7ffd6; }
+.highlight-bad{ background:#ffd6d6; }
+.result-box{
+  margin-top:20px;
+  padding:10px;
+  background:#eef4ff;
+  border-left:5px solid #3b76ef;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h2>📊 Analisis Kehadiran Murid (196 Hari)</h2>
+
+  <p><b>Muat Naik Fail CSV:</b></p>
+  <input type="file" id="fileInput" accept=".csv">
+
+  <div id="summary"></div>
+  <div id="table-container"></div>
+</div>
+
+<script>
+document.getElementById('fileInput').addEventListener('change', function(e){
+
+  const file = e.target.files[0];
+  if(!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e){
+    const text = e.target.result.trim();
+    const rows = text.split("\n");
+
+    let header = rows[0].split(",");
+    let dataRows = rows.slice(1);
+
+    const TOTAL_DAYS = 196;
+    let data = [];
+
+    dataRows.forEach(row => {
+      const cols = row.split(",");
+
+      const nama = cols[1].trim();
+      const jumlahTA = parseInt(cols[cols.length - 1]);  
+
+      const hadir = TOTAL_DAYS - jumlahTA;
+      const peratus = ((hadir / TOTAL_DAYS) * 100).toFixed(2);
+
+      data.push({
+        nama,
+        tidakHadir: jumlahTA,
+        hadir,
+        peratus
+      });
+    });
+
+    // Tentukan terbaik & kritikal
+    const terbaik = [...data].sort((a,b)=> b.peratus - a.peratus)[0];
+    const kritikal = [...data].sort((a,b)=> a.peratus - b.peratus)[0];
+
+    // Papar rumusan
+    document.getElementById("summary").innerHTML = `
+      <div class="result-box">
+        <h3>📌 Rumusan</h3>
+        <p><b>Murid Kehadiran Terbaik:</b> ${terbaik.nama} (${terbaik.peratus}%)</p>
+        <p><b>Murid Kehadiran Kritikal:</b> ${kritikal.nama} (${kritikal.peratus}%)</p>
+      </div>
+    `;
+
+    // Bina jadual
+    let html = `
+      <table>
+        <tr>
+          <th>Nama</th>
+          <th>Tidak Hadir</th>
+          <th>Hadir</th>
+          <th>% Kehadiran</th>
+          <th>Status</th>
+        </tr>
+    `;
+
+    data.forEach(d => {
+      let status = "Normal";
+      let cls = "";
+
+      if(d.peratus >= 95){
+        status = "Cemerlang";
+        cls = "highlight-good";
+      }
+      else if(d.peratus < 85){
+        status = "Kritikal";
+        cls = "highlight-bad";
+      }
+
+      html += `
+        <tr class="${cls}">
+          <td>${d.nama}</td>
+          <td>${d.tidakHadir}</td>
+          <td>${d.hadir}</td>
+          <td>${d.peratus}%</td>
+          <td>${status}</td>
+        </tr>
+      `;
+    });
+
+    html += `</table>`;
+
+    document.getElementById("table-container").innerHTML = html;
+  };
+
+  reader.readAsText(file);
+});
+</script>
+
+</body>
+</html>
